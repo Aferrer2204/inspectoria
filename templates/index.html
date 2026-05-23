@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="description" content="INSPECTORIA — Consulta semántica de normas técnicas de inspección">
+<meta name="theme-color" content="#0a0c10">
+<title>INSPECTORIA v11.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0a0c10;
+  --surface:  #111318;
+  --s2:       #181c23;
+  --s3:       #1e2330;
+  --border:   #252a35;
+  --accent:   #e8c547;
+  --teal:     #4ecdc4;
+  --danger:   #ff6b6b;
+  --green:    #4ade80;
+  --text:     #e8eaf0;
+  --muted:    #6b7280;
+  --r:        12px;
+  --rs:       8px;
+  --fh:       'Syne', sans-serif;
+  --fm:       'DM Mono', monospace;
+  --fb:       'DM Sans', sans-serif;
+  --sidebar-w: 290px;
+}
+
+html, body { height: 100%; background: var(--bg); color: var(--text);
+  font-family: var(--fb); font-size: 15px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; }
+
+/* ── APP SHELL ── */
+.app { display: grid; grid-template-rows: 56px 1fr; min-height: 100dvh; }
+
+/* ── HEADER ── */
+header {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.menu-btn {
+  display: none; width: 36px; height: 36px; border-radius: var(--rs);
+  background: var(--s2); border: 1px solid var(--border);
+  cursor: pointer; place-items: center; color: var(--text);
+  font-size: 17px; flex-shrink: 0;
+}
+.logo { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.logo-icon {
+  width: 34px; height: 34px; background: var(--accent); border-radius: 7px;
+  display: grid; place-items: center; font-size: 17px; flex-shrink: 0;
+}
+.logo-name {
+  font-family: var(--fh); font-size: clamp(15px,2.5vw,19px);
+  font-weight: 800; letter-spacing: .07em;
+}
+.logo-ver {
+  font-family: var(--fm); font-size: 10px; color: var(--accent);
+  background: rgba(232,197,71,.1); border: 1px solid rgba(232,197,71,.25);
+  padding: 2px 7px; border-radius: 4px;
+}
+.h-spacer { flex: 1; }
+.status-pill {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--fm); font-size: 11px;
+  background: var(--s2); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 20px;
+}
+.status-pill .dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--muted);
+  animation: blink 2s infinite;
+}
+.status-pill.ok   .dot { background: var(--green); }
+.status-pill.warn .dot { background: var(--accent); }
+.status-pill.err  .dot { background: var(--danger); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+/* ── MAIN LAYOUT ── */
+main {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  overflow: hidden;
+  height: calc(100dvh - 56px);
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+}
+.sb-close-row {
+  display: none; align-items: center; justify-content: space-between;
+  padding: 13px 16px; border-bottom: 1px solid var(--border);
+}
+.sb-close-row span { font-family: var(--fh); font-size: 12px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sb-close-row button {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  border-radius: 5px; width: 26px; height: 26px; cursor: pointer;
+  font-size: 14px; display: grid; place-items: center;
+  transition: color .15s, border-color .15s;
+}
+.sb-close-row button:hover { color: var(--text); border-color: var(--muted); }
+
+.sb-inner { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.sb-inner::-webkit-scrollbar { width: 3px; }
+.sb-inner::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.sb-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.sb-label {
+  font-family: var(--fm); font-size: 10px; letter-spacing: .14em;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 10px;
+}
+.sb-label-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.sb-label-row .sb-label { margin-bottom: 0; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; padding: 8px 14px; border-radius: var(--rs); border: none;
+  font-family: var(--fb); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all .18s; width: 100%;
+}
+.btn-ghost {
+  background: var(--s2); color: var(--text); border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--border); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Historial */
+.hist-list { display: flex; flex-direction: column; gap: 4px; }
+.hist-empty {
+  font-family: var(--fm); font-size: 11px; color: var(--muted);
+  text-align: center; padding: 18px 0;
+}
+.hist-item {
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 7px 9px; background: var(--s2); border: 1px solid var(--border);
+  border-radius: var(--rs); cursor: pointer;
+  transition: border-color .15s, background .15s;
+  animation: fadeUp .2s ease both;
+}
+.hist-item:hover { background: var(--border); border-color: var(--muted); }
+.hist-icon { font-size: 10px; color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+.hist-txt  { font-size: 12px; color: var(--text); line-height: 1.4; flex: 1;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hist-time { font-family: var(--fm); font-size: 9px; color: var(--muted); flex-shrink: 0; margin-top: 2px; }
+
+.clr-btn {
+  background: none; border: 1px solid var(--border); border-radius: 5px;
+  color: var(--muted); font-size: 11px; width: 24px; height: 24px;
+  cursor: pointer; display: none; place-items: center;
+  transition: color .15s, border-color .15s;
+}
+.clr-btn.vis { display: grid; }
+.clr-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+/* Tips */
+.tip-list { display: flex; flex-direction: column; gap: 5px; }
+.tip {
+  font-size: 12px; color: var(--muted); padding: 7px 9px;
+  background: var(--s2); border-radius: var(--rs);
+  border-left: 2px solid var(--accent); cursor: pointer;
+  transition: color .15s, border-color .15s; line-height: 1.4;
+}
+.tip:hover { color: var(--text); border-color: var(--teal); }
+
+/* Footer sidebar */
+.sb-footer {
+  margin-top: auto; padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-family: var(--fm); font-size: 10px; color: var(--muted); line-height: 1.8;
+}
+
+/* ── CHAT AREA ── */
+.chat { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+
+.messages {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column; gap: 18px;
+  scroll-behavior: smooth;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* Welcome */
+.welcome {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: 260px;
+  text-align: center; gap: 12px; padding: 40px 20px; color: var(--muted);
+}
+.welcome-icon { font-size: 52px; }
+.welcome h2 {
+  font-family: var(--fh); font-size: clamp(22px,4vw,32px);
+  font-weight: 800; letter-spacing: .06em; color: var(--text);
+}
+.welcome p { font-size: 13px; max-width: 340px; line-height: 1.65; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+
+/* Bubbles */
+.bubble { max-width: min(720px, 100%); animation: fadeUp .22s ease both; }
+.bubble.user   { align-self: flex-end; }
+.bubble.system { align-self: flex-start; width: 100%; max-width: min(760px,100%); }
+
+.b-inner {
+  padding: 11px 15px; border-radius: var(--r); font-size: 14px; line-height: 1.65;
+}
+.bubble.user .b-inner {
+  background: var(--accent); color: #0a0c10;
+  border-radius: var(--r) var(--r) 4px var(--r); font-weight: 500;
+}
+.bubble.system .b-inner {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: var(--r) var(--r) var(--r) 4px;
+}
+.b-meta {
+  font-size: 10px; color: var(--muted); font-family: var(--fm);
+  margin-top: 4px; padding: 0 4px;
+}
+.bubble.user .b-meta { text-align: right; }
+
+/* Fragmento semántico */
+.frag-card {
+  background: var(--s3); border: 1px solid var(--border);
+  border-radius: var(--rs); margin-top: 10px; overflow: hidden;
+}
+.frag-header {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+  font-family: var(--fm); font-size: 11px;
+}
+.frag-doc  { color: var(--teal); font-weight: 500; flex: 1; }
+.frag-page { color: var(--muted); }
+.frag-score {
+  background: rgba(232,197,71,.1); border: 1px solid rgba(232,197,71,.2);
+  color: var(--accent); padding: 1px 7px; border-radius: 4px; font-size: 10px;
+}
+.frag-body {
+  padding: 10px 12px; font-size: 12.5px; font-family: var(--fm);
+  color: #c5cad5; line-height: 1.7; white-space: pre-wrap;
+}
+.frag-body mark {
+  background: rgba(232,197,71,.22); color: var(--accent);
+  border-radius: 2px; padding: 0 2px;
+}
+
+/* Disclaimer legal */
+.disclaimer {
+  margin-top: 12px; padding: 9px 12px;
+  background: rgba(255,107,107,.07); border: 1px solid rgba(255,107,107,.2);
+  border-radius: var(--rs);
+  font-size: 11.5px; color: #d4a5a5; line-height: 1.6; font-family: var(--fb);
+}
+.disclaimer strong { color: var(--danger); }
+
+/* Sin resultados */
+.no-result {
+  padding: 14px; background: var(--s2); border: 1px solid var(--border);
+  border-radius: var(--r); font-size: 13px; color: var(--muted); font-family: var(--fm);
+}
+
+/* Thinking */
+.thinking .b-inner {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--muted); font-family: var(--fm); font-size: 12px;
+}
+.dots span {
+  display: inline-block; width: 5px; height: 5px;
+  background: var(--accent); border-radius: 50%; animation: bounce 1.2s infinite;
+}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+/* Input bar */
+.input-bar {
+  padding: 12px 18px; background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.input-wrap {
+  display: flex; gap: 9px; align-items: flex-end;
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 9px 11px;
+  transition: border-color .2s;
+}
+.input-wrap:focus-within { border-color: var(--accent); }
+#pregunta {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--text); font-family: var(--fb); font-size: 14px;
+  resize: none; min-height: 22px; max-height: 120px;
+  overflow-y: auto; line-height: 1.5;
+}
+#pregunta::placeholder { color: var(--muted); }
+#send-btn {
+  width: 37px; height: 37px; flex-shrink: 0; border-radius: 7px;
+  background: var(--accent); border: none; cursor: pointer;
+  display: grid; place-items: center; align-self: flex-end;
+  transition: filter .15s, transform .1s;
+}
+#send-btn:hover  { filter: brightness(1.1); }
+#send-btn:active { transform: scale(.93); }
+#send-btn:disabled { opacity: .4; cursor: not-allowed; }
+#send-btn svg { fill: #0a0c10; }
+.char-hint { font-family: var(--fm); font-size: 10px; color: var(--muted);
+  text-align: right; margin-top: 4px; }
+
+/* Toast */
+#toast {
+  position: fixed; bottom: 76px; left: 50%;
+  transform: translateX(-50%) translateY(14px);
+  background: var(--s2); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--fm); font-size: 12px;
+  padding: 7px 16px; border-radius: 20px; opacity: 0;
+  transition: all .25s; pointer-events: none; white-space: nowrap; z-index: 999;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── OVERLAY ── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.65); z-index: 200; backdrop-filter: blur(2px);
+}
+.overlay.open { display: block; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 780px) {
+  main { grid-template-columns: 1fr; }
+  .menu-btn { display: grid; }
+
+  .sidebar {
+    position: fixed; top: 0; left: 0; height: 100dvh;
+    width: min(300px, 88vw); z-index: 250;
+    transform: translateX(-110%);
+    transition: transform .28s cubic-bezier(.4,0,.2,1);
+    box-shadow: none;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: 10px 0 40px rgba(0,0,0,.55);
+  }
+  .sb-close-row { display: flex; }
+
+  .messages  { padding: 14px; }
+  .input-bar { padding: 10px 13px; }
+  .logo-ver  { display: none; }
+}
+
+@media (max-width: 420px) {
+  .welcome h2 { font-size: 26px; }
+  .frag-header { font-size: 10px; }
+}
+
+/* Accesibilidad: focus visible */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<header>
+  <button class="menu-btn" id="menuBtn" aria-label="Abrir menú lateral">☰</button>
+  <div class="logo">
+    <div class="logo-icon" aria-hidden="true">🔍</div>
+    <span class="logo-name">INSPECTORIA</span>
+    <span class="logo-ver">v11.0</span>
+  </div>
+  <div class="h-spacer"></div>
+  <div class="status-pill" id="statusPill" role="status" aria-live="polite">
+    <div class="dot"></div>
+    <span id="statusTxt">Cargando…</span>
+  </div>
+</header>
+
+<!-- OVERLAY MÓVIL -->
+<div class="overlay" id="overlay" role="presentation"></div>
+
+<main>
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar" aria-label="Panel lateral">
+  <div class="sb-close-row">
+    <span>Panel</span>
+    <button id="sbClose" aria-label="Cerrar panel">✕</button>
+  </div>
+  <div class="sb-inner">
+
+    <!-- Historial -->
+    <div class="sb-section">
+      <div class="sb-label-row">
+        <span class="sb-label">Consultas anteriores</span>
+        <button class="clr-btn" id="clrBtn" onclick="limpiarHistorial()" aria-label="Limpiar historial" title="Limpiar">🗑</button>
+      </div>
+      <div class="hist-list" id="histList">
+        <div class="hist-empty" id="histEmpty">Sin consultas aún</div>
+      </div>
+    </div>
+
+    <!-- Reindexar -->
+    <div class="sb-section">
+      <div class="sb-label">Mantenimiento</div>
+      <button class="btn btn-ghost" id="reindexBtn" onclick="reindexar()">
+        🔄 Reindexar PDFs
+      </button>
+    </div>
+
+    <!-- Sugerencias -->
+    <div class="sb-section">
+      <div class="sb-label">Consultas sugeridas</div>
+      <div class="tip-list">
+        <div class="tip" tabindex="0" role="button" onclick="usarTip(this)" onkeydown="tipKey(event,this)">Criterios de inspección según API RP 5A5</div>
+        <div class="tip" tabindex="0" role="button" onclick="usarTip(this)" onkeydown="tipKey(event,this)">Defectos visuales en casing y tubing</div>
+        <div class="tip" tabindex="0" role="button" onclick="usarTip(this)" onkeydown="tipKey(event,this)">Tolerancias de roscas API 5B</div>
+        <div class="tip" tabindex="0" role="button" onclick="usarTip(this)" onkeydown="tipKey(event,this)">Procedimiento de inspección de tubing</div>
+        <div class="tip" tabindex="0" role="button" onclick="usarTip(this)" onkeydown="tipKey(event,this)">Criterios de rechazo DS-1 Vol 3</div>
+        <div class="tip" tabindex="0" role="button" onclick="usarTip(this)" onkeydown="tipKey(event,this)">Inspección ultrasónica de pared</div>
+      </div>
+    </div>
+
+    <div class="sb-footer">
+      <div>INSPECTORIA © 2024</div>
+      <div>Búsqueda semántica · TF-IDF</div>
+      <div>pdfplumber · SQLite · Flask</div>
+    </div>
+  </div>
+</aside>
+
+<!-- CHAT -->
+<div class="chat" role="main">
+  <div class="messages" id="messages" aria-live="polite" aria-label="Resultados de consulta">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon" aria-hidden="true">🔍</div>
+      <h2>INSPECTORIA</h2>
+      <p>Consulta semántica en normas técnicas de inspección.<br>Escribe tu pregunta o elige una sugerencia del panel.</p>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea id="pregunta" rows="1"
+        placeholder="Ej: criterios de aceptación para corrosión en casing…"
+        maxlength="800" aria-label="Escribe tu consulta"></textarea>
+      <button id="send-btn" onclick="enviar()" aria-label="Enviar consulta">
+        <svg width="15" height="15" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+    <div class="char-hint"><span id="charN">0</span>/800 — Enter para enviar, Shift+Enter para nueva línea</div>
+  </div>
+</div>
+</main>
+</div>
+
+<div id="toast" role="alert" aria-live="assertive"></div>
+
+<script>
+'use strict';
+
+// ── DOM refs ──────────────────────────────────────────────────
+const $msgs   = document.getElementById('messages');
+const $input  = document.getElementById('pregunta');
+const $send   = document.getElementById('send-btn');
+const $charN  = document.getElementById('charN');
+const $welcome= document.getElementById('welcome');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+
+// ── Sidebar móvil ─────────────────────────────────────────────
+function openSB()  { sidebar.classList.add('open'); overlay.classList.add('open'); sidebar.querySelector('.sb-close-row button').focus(); }
+function closeSB() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
+
+document.getElementById('menuBtn').addEventListener('click', openSB);
+document.getElementById('sbClose').addEventListener('click', closeSB);
+overlay.addEventListener('click', closeSB);
+
+// Cerrar con Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSB();
+});
+
+// ── Toast ─────────────────────────────────────────────────────
+function toast(msg, ms=2600) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ── Auto-resize textarea ──────────────────────────────────────
+$input.addEventListener('input', () => {
+  $input.style.height = 'auto';
+  $input.style.height = Math.min($input.scrollHeight, 120) + 'px';
+  $charN.textContent = $input.value.length;
+});
+$input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); }
+});
+
+// ── Estado del servidor ───────────────────────────────────────
+async function fetchEstado() {
+  try {
+    const r = await fetch('/api/estado');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    const pill = document.getElementById('statusPill');
+    const txt  = document.getElementById('statusTxt');
+    if (d.listo) {
+      pill.className = 'status-pill ok';
+      txt.textContent = `${d.normas} normas · ${d.capacitaciones} capac.`;
+    } else {
+      pill.className = 'status-pill warn';
+      txt.textContent = 'Indexando…';
+      setTimeout(fetchEstado, 3500);
+    }
+  } catch {
+    document.getElementById('statusPill').className = 'status-pill err';
+    document.getElementById('statusTxt').textContent = 'Sin conexión';
+  }
+}
+
+// ── Escapar HTML ──────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Highlight de términos en fragmento ────────────────────────
+function highlight(texto, pregunta) {
+  const tokens = pregunta.toLowerCase()
+    .replace(/[^a-záéíóúüñ0-9\s]/g,' ')
+    .split(/\s+/).filter(t => t.length > 2);
+  let t = esc(texto);
+  const seen = new Set();
+  tokens.forEach(tok => {
+    if (seen.has(tok)) return;
+    seen.add(tok);
+    const re = new RegExp(`(${tok.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+    t = t.replace(re, '<mark>$1</mark>');
+  });
+  return t;
+}
+
+// ── Renderizar respuesta semántica ────────────────────────────
+function renderRespuesta(data) {
+  const wrap = document.createElement('div');
+  wrap.className = 'bubble system';
+
+  let html = '<div class="b-inner">';
+
+  if (!data.fragmentos || data.fragmentos.length === 0) {
+    html += `<div class="no-result">
+      🔎 No se encontraron fragmentos relevantes para <strong>${esc(data.pregunta)}</strong>.<br><br>
+      Verifica que los PDFs estén indexados o prueba con otros términos.
+    </div>`;
+  } else {
+    html += `<div style="font-size:12px;color:var(--muted);font-family:var(--fm);margin-bottom:10px">
+      ${data.total} fragmento${data.total!==1?'s':''} encontrado${data.total!==1?'s':''} en ${[...new Set(data.fragmentos.map(f=>f.documento))].length} documento${[...new Set(data.fragmentos.map(f=>f.documento))].length!==1?'s':''}
+    </div>`;
+
+    data.fragmentos.forEach((f, i) => {
+      const pct = Math.min(100, Math.round(f.score * 100 / (data.fragmentos[0].score || 1)));
+      html += `<div class="frag-card">
+        <div class="frag-header">
+          <span class="frag-doc">📄 ${esc(f.documento)}</span>
+          <span class="frag-page">pág. ${f.pagina}</span>
+          <span class="frag-score">relevancia ${pct}%</span>
+        </div>
+        <div class="frag-body">${highlight(f.extracto, data.pregunta)}</div>
+      </div>`;
+    });
+
+    // ── AVISO LEGAL ──
+    html += `<div class="disclaimer">
+      <strong>⚠️ AVISO IMPORTANTE:</strong> Los fragmentos mostrados son <strong>referencias de consulta rápida</strong>
+      extraídos de los documentos indexados. <strong>No reemplazan la norma original aplicable.</strong>
+      Toda decisión técnica, de seguridad o de cumplimiento normativo debe basarse en la versión vigente
+      y oficial de la norma correspondiente, consultada directamente en su fuente autorizada
+      (API, ASME, ISO, ICONTEC, etc.). El uso de esta herramienta no exime de la obligación de
+      verificar la normativa vigente.
+    </div>`;
+  }
+
+  html += '</div>';
+  const meta = document.createElement('div');
+  meta.className = 'b-meta';
+  meta.textContent = new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+
+  wrap.innerHTML = html;
+  wrap.appendChild(meta);
+  $msgs.appendChild(wrap);
+  $msgs.scrollTop = $msgs.scrollHeight;
+}
+
+// ── Burbuja de usuario ────────────────────────────────────────
+function addUser(texto) {
+  if ($welcome) $welcome.remove();
+  const w = document.createElement('div');
+  w.className = 'bubble user';
+  w.innerHTML = `<div class="b-inner">${esc(texto)}</div>
+    <div class="b-meta">${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}</div>`;
+  $msgs.appendChild(w);
+  $msgs.scrollTop = $msgs.scrollHeight;
+}
+
+function addThinking() {
+  if ($welcome) $welcome.remove();
+  const w = document.createElement('div');
+  w.className = 'bubble system thinking'; w.id = 'thinking';
+  w.innerHTML = `<div class="b-inner">
+    <div class="dots"><span></span><span></span><span></span></div>
+    <span>Buscando en documentos…</span>
+  </div>`;
+  $msgs.appendChild(w); $msgs.scrollTop = $msgs.scrollHeight;
+}
+function rmThinking() { document.getElementById('thinking')?.remove(); }
+
+// ── Enviar consulta ───────────────────────────────────────────
+async function enviar() {
+  const q = $input.value.trim();
+  if (!q) return;
+
+  // Guardar en historial
+  guardarConsulta(q);
+
+  $input.value = ''; $input.style.height = 'auto'; $charN.textContent = '0';
+  $send.disabled = true;
+  addUser(q);
+  addThinking();
+  closeSB();
+
+  try {
+    const r = await fetch('/api/consulta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pregunta: q })
+    });
+
+    rmThinking();
+
+    if (r.status === 429) {
+      const w = document.createElement('div');
+      w.className = 'bubble system';
+      w.innerHTML = `<div class="b-inner"><div class="no-result">⏳ Demasiadas consultas seguidas. Espera un momento.</div></div>`;
+      $msgs.appendChild(w);
+    } else if (!r.ok) {
+      const d = await r.json().catch(()=>({error:'Error del servidor'}));
+      const w = document.createElement('div');
+      w.className = 'bubble system';
+      w.innerHTML = `<div class="b-inner"><div class="no-result">⚠️ ${esc(d.error||'Error inesperado')}</div></div>`;
+      $msgs.appendChild(w);
+    } else {
+      const data = await r.json();
+      renderRespuesta(data);
+    }
+  } catch {
+    rmThinking();
+    const w = document.createElement('div');
+    w.className = 'bubble system';
+    w.innerHTML = `<div class="b-inner"><div class="no-result">❌ Sin conexión con el servidor.</div></div>`;
+    $msgs.appendChild(w);
+  }
+
+  $msgs.scrollTop = $msgs.scrollHeight;
+  $send.disabled = false;
+  $input.focus();
+}
+
+// ── Reindexar ─────────────────────────────────────────────────
+async function reindexar() {
+  const btn = document.getElementById('reindexBtn');
+  btn.disabled = true; btn.textContent = '⏳ Reindexando…';
+  toast('Reindexación iniciada…', 3000);
+  try {
+    await fetch('/api/reindexar', { method: 'POST' });
+    setTimeout(() => {
+      btn.disabled = false; btn.textContent = '🔄 Reindexar PDFs';
+      fetchEstado(); toast('✅ Reindexación completada');
+    }, 1800);
+  } catch {
+    btn.disabled = false; btn.textContent = '🔄 Reindexar PDFs';
+    toast('❌ Error al reindexar');
+  }
+}
+
+// ── Historial ─────────────────────────────────────────────────
+let historial = [];
+try { historial = JSON.parse(localStorage.getItem('insp_hist') || '[]'); } catch {}
+
+function guardarConsulta(texto) {
+  if (historial[0]?.texto === texto) return;
+  historial.unshift({ texto, hora: new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}) });
+  if (historial.length > 60) historial.pop();
+  try { localStorage.setItem('insp_hist', JSON.stringify(historial)); } catch {}
+  renderHistorial();
+}
+
+function renderHistorial() {
+  const list = document.getElementById('histList');
+  const empty= document.getElementById('histEmpty');
+  const clr  = document.getElementById('clrBtn');
+  [...list.querySelectorAll('.hist-item')].forEach(el => el.remove());
+
+  if (!historial.length) {
+    empty.style.display = 'block'; clr.classList.remove('vis'); return;
+  }
+  empty.style.display = 'none'; clr.classList.add('vis');
+
+  historial.forEach(item => {
+    const d = document.createElement('div');
+    d.className = 'hist-item';
+    d.setAttribute('tabindex','0');
+    d.setAttribute('role','button');
+    d.setAttribute('aria-label', `Repetir consulta: ${item.texto}`);
+    d.innerHTML = `<span class="hist-icon" aria-hidden="true">↩</span>
+      <span class="hist-txt">${esc(item.texto)}</span>
+      <span class="hist-time">${item.hora}</span>`;
+    const accion = () => {
+      $input.value = item.texto; $charN.textContent = item.texto.length;
+      $input.style.height = 'auto';
+      $input.style.height = Math.min($input.scrollHeight, 120) + 'px';
+      $input.focus(); closeSB();
+    };
+    d.onclick = accion;
+    d.onkeydown = e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); accion(); } };
+    list.appendChild(d);
+  });
+}
+
+function limpiarHistorial() {
+  historial = [];
+  try { localStorage.removeItem('insp_hist'); } catch {}
+  renderHistorial(); toast('🗑️ Historial limpiado');
+}
+
+// ── Tips ──────────────────────────────────────────────────────
+function usarTip(el) {
+  $input.value = el.textContent; $charN.textContent = el.textContent.length;
+  $input.style.height = 'auto';
+  $input.style.height = Math.min($input.scrollHeight, 120) + 'px';
+  $input.focus(); closeSB();
+}
+function tipKey(e, el) {
+  if (e.key==='Enter'||e.key===' ') { e.preventDefault(); usarTip(el); }
+}
+
+// ── Init ──────────────────────────────────────────────────────
+fetchEstado();
+renderHistorial();
+</script>
+</body>
+</html>

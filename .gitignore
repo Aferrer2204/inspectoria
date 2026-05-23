@@ -1,0 +1,8 @@
+*.db
+*.log
+__pycache__/
+*.pyc
+.env
+normas_pdf/
+capacitaciones_pdf/
+.DS_Store
